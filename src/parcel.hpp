@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 enum class Stage { Received, Assessed };
 const char* stageName(Stage stage);
+std::string formatUah(std::int64_t kopiykas);
 
 class Parcel {
 public:
@@ -20,6 +22,7 @@ public:
 
     void requireStage(Stage expected) const;
     void assess(int weightGrams, int declaredValueUah);
+    std::int64_t shippingFee() const;
 
 private:
     int id_;

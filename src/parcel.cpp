@@ -1,5 +1,7 @@
 #include "parcel.hpp"
 
+#include <iomanip>
+#include <sstream>
 #include <stdexcept>
 
 namespace {
@@ -45,4 +47,24 @@ void Parcel::assess(int weightGrams, int declaredValueUah) {
     weightGrams_ = weightGrams;
     declaredValueUah_ = declaredValueUah;
     stage_ = Stage::Assessed;
+}
+
+std::int64_t Parcel::shippingFee() const {
+    if (stage_ == Stage::Received) {
+        throw std::logic_error("Weigh the parcel and enter its declared value first.");
+    }
+    // Sample tariff in kopiykas: 50 UAH plus 12 UAH per started kg and 1% of value.
+    constexpr std::int64_t baseFee = 5000;
+    constexpr std::int64_t perKg = 1200;
+    const auto kilograms = (weightGrams_ + 999LL) / 1000;
+    const auto valueFee = declaredValueUah_; // One kopiyka per declared hryvnia.
+    return baseFee + perKg * kilograms + valueFee;
+}
+
+std::string formatUah(std::int64_t kopiykas) {
+    if (kopiykas < 0) throw std::invalid_argument("Amount cannot be negative.");
+    std::ostringstream text;
+    text << kopiykas / 100 << '.' << std::setfill('0') << std::setw(2)
+         << kopiykas % 100 << " UAH";
+    return text.str();
 }

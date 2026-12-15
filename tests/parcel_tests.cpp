@@ -2,6 +2,7 @@
 #include "registry.hpp"
 
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 void check(bool condition, const char* message) {
@@ -60,11 +61,31 @@ void testAssessment() {
           "The original assessment was overwritten");
 }
 
+void testShippingFee() {
+    const auto quote = [](int grams, int value) {
+        Parcel box(1, "Alex", "Maya", "8 First Street");
+        box.assess(grams, value);
+        return box.shippingFee();
+    };
+    Parcel pending(1, "Alex", "Maya", "8 First Street");
+    expectRejection([&] { pending.shippingFee(); });
+    check(quote(1, 1) == 6201, "Incorrect fee for a small parcel");
+    check(quote(1000, 500) == 6700, "A full kilogram was rounded up twice");
+    check(quote(1001, 500) == 7900, "A partial kilogram was not charged");
+    check(formatUah(quote(1250, 900)) == "83.00 UAH", "Incorrect example quote");
+    check(formatUah(quote(1250, 905)) == "83.05 UAH", "Incorrect fractional amount");
+    check(formatUah(0) == "0.00 UAH", "Incorrect zero amount");
+    expectRejection([] { formatUah(-1); });
+    const int maxInt = std::numeric_limits<int>::max();
+    check(quote(maxInt, maxInt) > maxInt, "Fee arithmetic overflowed");
+}
+
 int main() {
     try {
         testIntake();
         testRegistry();
         testAssessment();
+        testShippingFee();
         std::cout << "All parcel tests passed.\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

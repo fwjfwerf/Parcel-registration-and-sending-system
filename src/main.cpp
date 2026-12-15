@@ -30,7 +30,8 @@ void showParcel(const Parcel& parcel) {
               << "\nDelivery address: " << parcel.address() << '\n';
     if (parcel.stage() != Stage::Received) {
         std::cout << "Weight: " << parcel.weightGrams() << " g\n"
-                  << "Declared value: " << parcel.declaredValueUah() << " UAH\n";
+                  << "Declared value: " << parcel.declaredValueUah() << " UAH\n"
+                  << "Shipping fee: " << formatUah(parcel.shippingFee()) << '\n';
     }
 }
 
