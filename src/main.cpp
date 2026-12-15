@@ -24,9 +24,26 @@ int readNumber(const char* prompt) {
 
 void showParcel(const Parcel& parcel) {
     std::cout << "\nParcel #" << parcel.id()
+              << "\nStatus: " << stageName(parcel.stage())
               << "\nSender: " << parcel.sender()
               << "\nRecipient: " << parcel.recipient()
               << "\nDelivery address: " << parcel.address() << '\n';
+    if (parcel.stage() != Stage::Received) {
+        std::cout << "Weight: " << parcel.weightGrams() << " g\n"
+                  << "Declared value: " << parcel.declaredValueUah() << " UAH\n";
+    }
+}
+
+Parcel& selectParcel(ParcelRegistry& registry) {
+    return registry.find(readNumber("Parcel ID: "));
+}
+
+void assessParcel(Parcel& parcel) {
+    parcel.requireStage(Stage::Received);
+    const int grams = readNumber("Weight in grams: ");
+    const int value = readNumber("Declared value in whole UAH: ");
+    parcel.assess(grams, value);
+    showParcel(parcel);
 }
 
 void registerParcel(ParcelRegistry& registry) {
@@ -41,7 +58,7 @@ void listParcels(const ParcelRegistry& registry) {
     if (registry.parcels().empty()) std::cout << "No parcels registered.\n";
     for (const auto& parcel : registry.parcels()) {
         std::cout << '#' << parcel.id() << "  " << parcel.sender()
-                  << " -> " << parcel.recipient() << '\n';
+                  << " -> " << parcel.recipient() << "  |  " << stageName(parcel.stage()) << '\n';
     }
 }
 
@@ -52,13 +69,15 @@ void run() {
                      "1. Register a parcel\n"
                      "2. List parcels\n"
                      "3. Find a parcel by ID\n"
+                     "4. Weigh and assess a parcel\n"
                      "0. Exit\n";
         try {
             switch (readNumber("Your choice: ")) {
                 case 0: return;
                 case 1: registerParcel(registry); break;
                 case 2: listParcels(registry); break;
-                case 3: showParcel(registry.find(readNumber("Parcel ID: "))); break;
+                case 3: showParcel(selectParcel(registry)); break;
+                case 4: assessParcel(selectParcel(registry)); break;
                 default: std::cout << "Unknown menu option.\n";
             }
         } catch (const std::logic_error& error) {

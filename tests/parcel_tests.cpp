@@ -44,10 +44,27 @@ void testRegistry() {
     expectRejection([&] { registry.find(3); });
 }
 
+void testAssessment() {
+    Parcel box(1, "Alex", "Maya", "8 First Street");
+    check(box.stage() == Stage::Received, "Incorrect initial stage");
+    for (int invalid : {0, -1}) {
+        expectRejection([&] { box.assess(invalid, 900); });
+        expectRejection([&] { box.assess(1250, invalid); });
+    }
+    check(box.stage() == Stage::Received && box.weightGrams() == 0 &&
+          box.declaredValueUah() == 0, "An invalid assessment changed the parcel");
+    box.assess(1250, 900);
+    check(box.stage() == Stage::Assessed, "Assessment was not recorded");
+    expectRejection([&] { box.assess(100, 10); });
+    check(box.weightGrams() == 1250 && box.declaredValueUah() == 900,
+          "The original assessment was overwritten");
+}
+
 int main() {
     try {
         testIntake();
         testRegistry();
+        testAssessment();
         std::cout << "All parcel tests passed.\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
