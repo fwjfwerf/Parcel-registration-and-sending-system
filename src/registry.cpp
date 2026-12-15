@@ -1,0 +1,17 @@
+#include "registry.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+
+Parcel& ParcelRegistry::receive(const std::string& sender, const std::string& recipient,
+                                const std::string& address) {
+    const int id = static_cast<int>(parcels_.size()) + 1;
+    return parcels_.emplace_back(id, sender, recipient, address);
+}
+
+Parcel& ParcelRegistry::find(int id) {
+    const auto match = std::find_if(parcels_.begin(), parcels_.end(),
+                                    [id](const Parcel& parcel) { return parcel.id() == id; });
+    if (match == parcels_.end()) throw std::invalid_argument("Parcel ID not found.");
+    return *match;
+}

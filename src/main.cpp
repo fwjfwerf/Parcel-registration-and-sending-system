@@ -1,6 +1,7 @@
-#include "parcel.hpp"
+#include "registry.hpp"
 
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 
 namespace {
@@ -11,6 +12,16 @@ std::string readLine(const char* prompt) {
     return line;
 }
 
+int readNumber(const char* prompt) {
+    while (true) {
+        std::istringstream input(readLine(prompt));
+        int number;
+        char extra;
+        if (input >> number && !(input >> extra)) return number;
+        std::cout << "Enter a whole number.\n";
+    }
+}
+
 void showParcel(const Parcel& parcel) {
     std::cout << "\nParcel #" << parcel.id()
               << "\nSender: " << parcel.sender()
@@ -18,17 +29,39 @@ void showParcel(const Parcel& parcel) {
               << "\nDelivery address: " << parcel.address() << '\n';
 }
 
+void registerParcel(ParcelRegistry& registry) {
+    const auto sender = readLine("Sender: ");
+    const auto recipient = readLine("Recipient: ");
+    const auto address = readLine("Delivery address: ");
+    const auto& parcel = registry.receive(sender, recipient, address);
+    std::cout << "Parcel registered. ID: " << parcel.id() << '\n';
+}
+
+void listParcels(const ParcelRegistry& registry) {
+    if (registry.parcels().empty()) std::cout << "No parcels registered.\n";
+    for (const auto& parcel : registry.parcels()) {
+        std::cout << '#' << parcel.id() << "  " << parcel.sender()
+                  << " -> " << parcel.recipient() << '\n';
+    }
+}
+
 void run() {
-    std::cout << "PARCEL SERVICE\n";
+    ParcelRegistry registry;
     while (true) {
+        std::cout << "\nPARCEL SERVICE\n"
+                     "1. Register a parcel\n"
+                     "2. List parcels\n"
+                     "3. Find a parcel by ID\n"
+                     "0. Exit\n";
         try {
-            const auto sender = readLine("Sender: ");
-            const auto recipient = readLine("Recipient: ");
-            const auto address = readLine("Delivery address: ");
-            Parcel parcel(1, sender, recipient, address);
-            showParcel(parcel);
-            return;
-        } catch (const std::invalid_argument& error) {
+            switch (readNumber("Your choice: ")) {
+                case 0: return;
+                case 1: registerParcel(registry); break;
+                case 2: listParcels(registry); break;
+                case 3: showParcel(registry.find(readNumber("Parcel ID: "))); break;
+                default: std::cout << "Unknown menu option.\n";
+            }
+        } catch (const std::logic_error& error) {
             std::cout << error.what() << '\n';
         }
     }

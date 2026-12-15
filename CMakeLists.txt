@@ -9,7 +9,7 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
-add_library(parcels src/parcel.cpp)
+add_library(parcels src/parcel.cpp src/registry.cpp)
 target_include_directories(parcels PUBLIC src)
 add_executable(parcel_service src/main.cpp)
 target_link_libraries(parcel_service PRIVATE parcels)
