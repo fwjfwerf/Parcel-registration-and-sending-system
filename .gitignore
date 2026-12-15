@@ -1,0 +1,10 @@
+/build*/
+/cmake-build-*/
+.idea/
+.vs/
+.vscode/
+*.exe
+*.o
+*.obj
+parcels.txt
+parcels.txt.tmp
