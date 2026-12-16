@@ -15,3 +15,11 @@ Parcel& ParcelRegistry::find(int id) {
     if (match == parcels_.end()) throw std::invalid_argument("Parcel ID not found.");
     return *match;
 }
+
+const Parcel& ParcelRegistry::findByTrackingNumber(const std::string& number) const {
+    if (number.empty()) throw std::invalid_argument("Enter a tracking number.");
+    const auto match = std::find_if(parcels_.begin(), parcels_.end(),
+        [&number](const Parcel& parcel) { return parcel.trackingNumber() == number; });
+    if (match == parcels_.end()) throw std::invalid_argument("Tracking number not found.");
+    return *match;
+}

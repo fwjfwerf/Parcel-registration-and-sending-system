@@ -126,6 +126,23 @@ void testTrackingNumbers() {
     check(large.trackingNumber() == "PKG-1000001", "A large ID was truncated");
 }
 
+void testTrackingLookup() {
+    ParcelRegistry registry;
+    registry.receive("Alex", "Maya", "8 First Street");
+    auto& second = registry.receive("Alex", "Maya", "90 Green Road");
+    expectRejection([&] { registry.findByTrackingNumber(""); });
+    expectRejection([&] { registry.findByTrackingNumber("PKG-000002"); });
+    second.assess(1250, 905);
+    second.pay(8305);
+    second.assignTrackingNumber();
+    for (const auto* wrong : {"", "2", "PKG-000001", "PKG-000002X", "PKG-00000"}) {
+        expectRejection([&] { registry.findByTrackingNumber(wrong); });
+    }
+    const auto& result = registry.findByTrackingNumber("PKG-000002");
+    check(result.id() == 2 && result.address() == "90 Green Road", "Wrong tracking match");
+    check(registry.find(1).stage() == Stage::Received, "Lookup changed another parcel");
+}
+
 int main() {
     try {
         testIntake();
@@ -134,6 +151,7 @@ int main() {
         testShippingFee();
         testPayment();
         testTrackingNumbers();
+        testTrackingLookup();
         std::cout << "All parcel tests passed.\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
