@@ -143,6 +143,21 @@ void testTrackingLookup() {
     check(registry.find(1).stage() == Stage::Received, "Lookup changed another parcel");
 }
 
+void testHandover() {
+    Parcel box(1, "Alex", "Maya", "8 First Street");
+    expectRejection([&] { box.handOver(); });
+    box.assess(1250, 905);
+    expectRejection([&] { box.handOver(); });
+    box.pay(8305);
+    expectRejection([&] { box.handOver(); });
+    box.assignTrackingNumber();
+    box.handOver();
+    expectRejection([&] { box.handOver(); });
+    expectRejection([&] { box.assignTrackingNumber(); });
+    check(box.stage() == Stage::InTransit, "Handover failed");
+    check(box.trackingNumber() == "PKG-000001", "Handover changed the tracking number");
+}
+
 int main() {
     try {
         testIntake();
@@ -152,6 +167,7 @@ int main() {
         testPayment();
         testTrackingNumbers();
         testTrackingLookup();
+        testHandover();
         std::cout << "All parcel tests passed.\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -85,6 +85,7 @@ void run() {
                      "5. Pay for shipping\n"
                      "6. Assign a tracking number\n"
                      "7. Track a parcel by tracking number\n"
+                     "8. Hand over to the carrier\n"
                      "0. Exit\n";
         try {
             switch (readNumber("Your choice: ")) {
@@ -103,6 +104,12 @@ void run() {
                 case 7: {
                     const auto number = readLine("Tracking number: ");
                     showParcel(registry.findByTrackingNumber(number));
+                    break;
+                }
+                case 8: {
+                    auto& parcel = selectParcel(registry);
+                    parcel.handOver();
+                    showParcel(parcel);
                     break;
                 }
                 default: std::cout << "Unknown menu option.\n";

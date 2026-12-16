@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-enum class Stage { Received, Assessed, Paid, TrackingAssigned };
+enum class Stage { Received, Assessed, Paid, TrackingAssigned, InTransit };
 const char* stageName(Stage stage);
 std::int64_t parseUah(const std::string& input);
 std::string formatUah(std::int64_t kopiykas);
@@ -27,6 +27,7 @@ public:
     std::int64_t shippingFee() const;
     void pay(std::int64_t kopiykas);
     void assignTrackingNumber();
+    void handOver();
 
 private:
     int id_;
