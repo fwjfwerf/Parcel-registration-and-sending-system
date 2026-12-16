@@ -86,6 +86,8 @@ void run() {
                      "6. Assign a tracking number\n"
                      "7. Track a parcel by tracking number\n"
                      "8. Hand over to the carrier\n"
+                     "9. Send out for delivery\n"
+                     "10. Confirm delivery to the recipient\n"
                      "0. Exit\n";
         try {
             switch (readNumber("Your choice: ")) {
@@ -109,6 +111,18 @@ void run() {
                 case 8: {
                     auto& parcel = selectParcel(registry);
                     parcel.handOver();
+                    showParcel(parcel);
+                    break;
+                }
+                case 9: {
+                    auto& parcel = selectParcel(registry);
+                    parcel.sendForDelivery();
+                    showParcel(parcel);
+                    break;
+                }
+                case 10: {
+                    auto& parcel = selectParcel(registry);
+                    parcel.confirmDelivery();
                     showParcel(parcel);
                     break;
                 }

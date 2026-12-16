@@ -158,6 +158,31 @@ void testHandover() {
     check(box.trackingNumber() == "PKG-000001", "Handover changed the tracking number");
 }
 
+void testDelivery() {
+    ParcelRegistry registry;
+    auto& box = registry.receive("Alex", "Maya", "8 First Street");
+    box.assess(1250, 905);
+    box.pay(8305);
+    box.assignTrackingNumber();
+    expectRejection([&] { box.sendForDelivery(); });
+    box.handOver();
+    expectRejection([&] { box.confirmDelivery(); });
+    check(box.stage() == Stage::InTransit, "Skipped the courier");
+    box.sendForDelivery();
+    check(box.stage() == Stage::OutForDelivery, "Courier handoff failed");
+    expectRejection([&] { box.sendForDelivery(); });
+    box.confirmDelivery();
+    expectRejection([&] { box.assess(1, 1); });
+    expectRejection([&] { box.pay(8305); });
+    expectRejection([&] { box.assignTrackingNumber(); });
+    expectRejection([&] { box.handOver(); });
+    expectRejection([&] { box.sendForDelivery(); });
+    expectRejection([&] { box.confirmDelivery(); });
+    const auto& delivered = registry.findByTrackingNumber("PKG-000001");
+    check(delivered.stage() == Stage::Delivered, "Delivery status changed");
+    check(delivered.shippingFee() == 8305, "Delivery changed the original fee");
+}
+
 int main() {
     try {
         testIntake();
@@ -168,6 +193,7 @@ int main() {
         testTrackingNumbers();
         testTrackingLookup();
         testHandover();
+        testDelivery();
         std::cout << "All parcel tests passed.\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

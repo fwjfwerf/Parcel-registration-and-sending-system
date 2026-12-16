@@ -23,6 +23,8 @@ const char* stageName(Stage stage) {
         case Stage::Paid: return "Paid";
         case Stage::TrackingAssigned: return "Tracking assigned";
         case Stage::InTransit: return "In transit";
+        case Stage::OutForDelivery: return "Out for delivery";
+        case Stage::Delivered: return "Delivered";
     }
     throw std::invalid_argument("Unknown parcel stage.");
 }
@@ -85,6 +87,16 @@ void Parcel::assignTrackingNumber() {
 void Parcel::handOver() {
     requireStage(Stage::TrackingAssigned);
     stage_ = Stage::InTransit;
+}
+
+void Parcel::sendForDelivery() {
+    requireStage(Stage::InTransit);
+    stage_ = Stage::OutForDelivery;
+}
+
+void Parcel::confirmDelivery() {
+    requireStage(Stage::OutForDelivery);
+    stage_ = Stage::Delivered;
 }
 
 std::int64_t parseUah(const std::string& input) {
