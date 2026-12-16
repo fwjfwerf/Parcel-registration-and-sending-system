@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 enum class Stage {
     Received, Assessed, Paid, TrackingAssigned, InTransit, OutForDelivery, Delivered
@@ -19,7 +20,8 @@ public:
     const std::string& sender() const { return sender_; }
     const std::string& recipient() const { return recipient_; }
     const std::string& address() const { return address_; }
-    Stage stage() const { return stage_; }
+    Stage stage() const { return history_.back(); }
+    const std::vector<Stage>& history() const { return history_; }
     int weightGrams() const { return weightGrams_; }
     int declaredValueUah() const { return declaredValueUah_; }
     const std::string& trackingNumber() const { return trackingNumber_; }
@@ -38,7 +40,7 @@ private:
     std::string sender_;
     std::string recipient_;
     std::string address_;
-    Stage stage_ = Stage::Received;
+    std::vector<Stage> history_{Stage::Received};
     int weightGrams_ = 0;
     int declaredValueUah_ = 0;
     std::string trackingNumber_;

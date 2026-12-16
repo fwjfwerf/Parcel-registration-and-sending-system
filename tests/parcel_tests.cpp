@@ -183,6 +183,33 @@ void testDelivery() {
     check(delivered.shippingFee() == 8305, "Delivery changed the original fee");
 }
 
+void testStatusHistory() {
+    ParcelRegistry registry;
+    registry.receive("Nora", "Maya", "90 Green Road");
+    auto& box = registry.receive("Alex", "Maya", "8 First Street");
+    const std::vector<Stage> received{Stage::Received};
+    expectRejection([&] { box.assess(0, 905); });
+    check(box.history() == received, "Invalid assessment created an event");
+    box.assess(1250, 905);
+    expectRejection([&] { box.pay(8304); });
+    box.pay(8305);
+    expectRejection([&] { box.handOver(); });
+    box.assignTrackingNumber();
+    box.handOver();
+    expectRejection([&] { box.confirmDelivery(); });
+    box.sendForDelivery();
+    box.confirmDelivery();
+    expectRejection([&] { box.confirmDelivery(); });
+    const std::vector<Stage> expected{
+        Stage::Received, Stage::Assessed, Stage::Paid, Stage::TrackingAssigned,
+        Stage::InTransit, Stage::OutForDelivery, Stage::Delivered
+    };
+    const auto& tracked = registry.findByTrackingNumber("PKG-000002");
+    check(tracked.history() == expected, "Missing, duplicate or out-of-order event");
+    check(registry.find(2).history() == expected, "History differs by lookup method");
+    check(registry.find(1).history() == received, "Histories were mixed");
+}
+
 int main() {
     try {
         testIntake();
@@ -194,6 +221,7 @@ int main() {
         testTrackingLookup();
         testHandover();
         testDelivery();
+        testStatusHistory();
         std::cout << "All parcel tests passed.\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

@@ -39,9 +39,9 @@ Parcel::Parcel(int id, const std::string& sender, const std::string& recipient,
 }
 
 void Parcel::requireStage(Stage expected) const {
-    if (stage_ != expected) {
+    if (stage() != expected) {
         throw std::logic_error(std::string("Action unavailable. Current status: ") +
-                               stageName(stage_) + ". Expected: " + stageName(expected) + ".");
+                               stageName(stage()) + ". Expected: " + stageName(expected) + ".");
     }
 }
 
@@ -50,13 +50,13 @@ void Parcel::assess(int weightGrams, int declaredValueUah) {
     if (weightGrams <= 0) throw std::invalid_argument("Weight must be positive.");
     if (declaredValueUah <= 0) throw std::invalid_argument("Declared value must be positive.");
 
+    history_.push_back(Stage::Assessed);
     weightGrams_ = weightGrams;
     declaredValueUah_ = declaredValueUah;
-    stage_ = Stage::Assessed;
 }
 
 std::int64_t Parcel::shippingFee() const {
-    if (stage_ == Stage::Received) {
+    if (stage() == Stage::Received) {
         throw std::logic_error("Weigh the parcel and enter its declared value first.");
     }
     // Sample tariff in kopiykas: 50 UAH plus 12 UAH per started kg and 1% of value.
@@ -72,7 +72,7 @@ void Parcel::pay(std::int64_t kopiykas) {
     if (kopiykas != shippingFee()) {
         throw std::invalid_argument("Payment must equal the shipping fee.");
     }
-    stage_ = Stage::Paid;
+    history_.push_back(Stage::Paid);
 }
 
 void Parcel::assignTrackingNumber() {
@@ -80,23 +80,24 @@ void Parcel::assignTrackingNumber() {
     // Registry IDs are unique. Padding never truncates a longer ID.
     std::ostringstream number;
     number << "PKG-" << std::setfill('0') << std::setw(6) << id_;
-    trackingNumber_ = number.str();
-    stage_ = Stage::TrackingAssigned;
+    auto tracking = number.str();
+    history_.push_back(Stage::TrackingAssigned);
+    trackingNumber_.swap(tracking);
 }
 
 void Parcel::handOver() {
     requireStage(Stage::TrackingAssigned);
-    stage_ = Stage::InTransit;
+    history_.push_back(Stage::InTransit);
 }
 
 void Parcel::sendForDelivery() {
     requireStage(Stage::InTransit);
-    stage_ = Stage::OutForDelivery;
+    history_.push_back(Stage::OutForDelivery);
 }
 
 void Parcel::confirmDelivery() {
     requireStage(Stage::OutForDelivery);
-    stage_ = Stage::Delivered;
+    history_.push_back(Stage::Delivered);
 }
 
 std::int64_t parseUah(const std::string& input) {

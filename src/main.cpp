@@ -36,6 +36,11 @@ void showParcel(const Parcel& parcel) {
     if (!parcel.trackingNumber().empty()) {
         std::cout << "Tracking number: " << parcel.trackingNumber() << '\n';
     }
+    std::cout << "Status history:\n";
+    int step = 1;
+    for (Stage entry : parcel.history()) {
+        std::cout << "  " << step++ << ". " << stageName(entry) << '\n';
+    }
 }
 
 Parcel& selectParcel(ParcelRegistry& registry) {
