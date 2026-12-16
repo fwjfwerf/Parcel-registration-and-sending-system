@@ -33,6 +33,9 @@ void showParcel(const Parcel& parcel) {
                   << "Declared value: " << parcel.declaredValueUah() << " UAH\n"
                   << "Shipping fee: " << formatUah(parcel.shippingFee()) << '\n';
     }
+    if (!parcel.trackingNumber().empty()) {
+        std::cout << "Tracking number: " << parcel.trackingNumber() << '\n';
+    }
 }
 
 Parcel& selectParcel(ParcelRegistry& registry) {
@@ -80,6 +83,7 @@ void run() {
                      "3. Find a parcel by ID\n"
                      "4. Weigh and assess a parcel\n"
                      "5. Pay for shipping\n"
+                     "6. Assign a tracking number\n"
                      "0. Exit\n";
         try {
             switch (readNumber("Your choice: ")) {
@@ -89,6 +93,12 @@ void run() {
                 case 3: showParcel(selectParcel(registry)); break;
                 case 4: assessParcel(selectParcel(registry)); break;
                 case 5: payForShipping(selectParcel(registry)); break;
+                case 6: {
+                    auto& parcel = selectParcel(registry);
+                    parcel.assignTrackingNumber();
+                    showParcel(parcel);
+                    break;
+                }
                 default: std::cout << "Unknown menu option.\n";
             }
         } catch (const std::logic_error& error) {

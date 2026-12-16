@@ -21,6 +21,7 @@ const char* stageName(Stage stage) {
         case Stage::Received: return "Received";
         case Stage::Assessed: return "Assessed";
         case Stage::Paid: return "Paid";
+        case Stage::TrackingAssigned: return "Tracking assigned";
     }
     throw std::invalid_argument("Unknown parcel stage.");
 }
@@ -69,6 +70,15 @@ void Parcel::pay(std::int64_t kopiykas) {
         throw std::invalid_argument("Payment must equal the shipping fee.");
     }
     stage_ = Stage::Paid;
+}
+
+void Parcel::assignTrackingNumber() {
+    requireStage(Stage::Paid);
+    // Registry IDs are unique. Padding never truncates a longer ID.
+    std::ostringstream number;
+    number << "PKG-" << std::setfill('0') << std::setw(6) << id_;
+    trackingNumber_ = number.str();
+    stage_ = Stage::TrackingAssigned;
 }
 
 std::int64_t parseUah(const std::string& input) {

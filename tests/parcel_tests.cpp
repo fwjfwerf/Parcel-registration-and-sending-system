@@ -102,6 +102,30 @@ void testPayment() {
     expectRejection([&] { box.assess(1, 1); });
 }
 
+void testTrackingNumbers() {
+    ParcelRegistry registry;
+    registry.receive("Alex", "Maya", "8 First Street");
+    registry.receive("Alex", "Maya", "8 First Street");
+    for (int id : {2, 1}) {
+        auto& box = registry.find(id);
+        expectRejection([&] { box.assignTrackingNumber(); });
+        box.assess(1000, 500);
+        expectRejection([&] { box.assignTrackingNumber(); });
+        check(box.trackingNumber().empty(), "An unpaid parcel has a tracking number");
+        box.pay(box.shippingFee());
+        box.assignTrackingNumber();
+        check(box.stage() == Stage::TrackingAssigned, "Tracking was not recorded");
+        expectRejection([&] { box.assignTrackingNumber(); });
+    }
+    check(registry.find(1).trackingNumber() == "PKG-000001", "Wrong first number");
+    check(registry.find(2).trackingNumber() == "PKG-000002", "Wrong second number");
+    Parcel large(1000001, "Alex", "Maya", "8 First Street");
+    large.assess(1, 1);
+    large.pay(large.shippingFee());
+    large.assignTrackingNumber();
+    check(large.trackingNumber() == "PKG-1000001", "A large ID was truncated");
+}
+
 int main() {
     try {
         testIntake();
@@ -109,6 +133,7 @@ int main() {
         testAssessment();
         testShippingFee();
         testPayment();
+        testTrackingNumbers();
         std::cout << "All parcel tests passed.\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

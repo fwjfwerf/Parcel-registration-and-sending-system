@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-enum class Stage { Received, Assessed, Paid };
+enum class Stage { Received, Assessed, Paid, TrackingAssigned };
 const char* stageName(Stage stage);
 std::int64_t parseUah(const std::string& input);
 std::string formatUah(std::int64_t kopiykas);
@@ -20,11 +20,13 @@ public:
     Stage stage() const { return stage_; }
     int weightGrams() const { return weightGrams_; }
     int declaredValueUah() const { return declaredValueUah_; }
+    const std::string& trackingNumber() const { return trackingNumber_; }
 
     void requireStage(Stage expected) const;
     void assess(int weightGrams, int declaredValueUah);
     std::int64_t shippingFee() const;
     void pay(std::int64_t kopiykas);
+    void assignTrackingNumber();
 
 private:
     int id_;
@@ -34,4 +36,5 @@ private:
     Stage stage_ = Stage::Received;
     int weightGrams_ = 0;
     int declaredValueUah_ = 0;
+    std::string trackingNumber_;
 };
