@@ -1,5 +1,6 @@
 #include "parcel.hpp"
 
+#include <charconv>
 #include <iomanip>
 #include <sstream>
 #include <stdexcept>
@@ -19,6 +20,7 @@ const char* stageName(Stage stage) {
     switch (stage) {
         case Stage::Received: return "Received";
         case Stage::Assessed: return "Assessed";
+        case Stage::Paid: return "Paid";
     }
     throw std::invalid_argument("Unknown parcel stage.");
 }
@@ -59,6 +61,36 @@ std::int64_t Parcel::shippingFee() const {
     const auto kilograms = (weightGrams_ + 999LL) / 1000;
     const auto valueFee = declaredValueUah_; // One kopiyka per declared hryvnia.
     return baseFee + perKg * kilograms + valueFee;
+}
+
+void Parcel::pay(std::int64_t kopiykas) {
+    requireStage(Stage::Assessed);
+    if (kopiykas != shippingFee()) {
+        throw std::invalid_argument("Payment must equal the shipping fee.");
+    }
+    stage_ = Stage::Paid;
+}
+
+std::int64_t parseUah(const std::string& input) {
+    std::string digits = requiredText(input, "Amount");
+    const auto point = digits.find('.');
+    if (point == std::string::npos) {
+        digits += "00";
+    } else {
+        const auto decimals = digits.size() - point - 1;
+        if (point == 0 || decimals == 0 || decimals > 2) {
+            throw std::invalid_argument("Enter a UAH amount such as 83.05.");
+        }
+        digits.erase(point, 1);
+        if (decimals == 1) digits += '0';
+    }
+    std::int64_t amount = 0;
+    const char* end = digits.data() + digits.size();
+    const auto result = std::from_chars(digits.data(), end, amount);
+    if (digits.front() == '-' || result.ec != std::errc{} || result.ptr != end) {
+        throw std::invalid_argument("Invalid UAH amount.");
+    }
+    return amount;
 }
 
 std::string formatUah(std::int64_t kopiykas) {

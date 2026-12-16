@@ -3,8 +3,9 @@
 #include <cstdint>
 #include <string>
 
-enum class Stage { Received, Assessed };
+enum class Stage { Received, Assessed, Paid };
 const char* stageName(Stage stage);
+std::int64_t parseUah(const std::string& input);
 std::string formatUah(std::int64_t kopiykas);
 
 class Parcel {
@@ -23,6 +24,7 @@ public:
     void requireStage(Stage expected) const;
     void assess(int weightGrams, int declaredValueUah);
     std::int64_t shippingFee() const;
+    void pay(std::int64_t kopiykas);
 
 private:
     int id_;

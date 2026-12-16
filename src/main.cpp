@@ -47,6 +47,14 @@ void assessParcel(Parcel& parcel) {
     showParcel(parcel);
 }
 
+void payForShipping(Parcel& parcel) {
+    parcel.requireStage(Stage::Assessed);
+    std::cout << "Amount due: " << formatUah(parcel.shippingFee()) << '\n';
+    parcel.pay(parseUah(readLine("Payment in UAH: ")));
+    std::cout << "Payment accepted.\n";
+    showParcel(parcel);
+}
+
 void registerParcel(ParcelRegistry& registry) {
     const auto sender = readLine("Sender: ");
     const auto recipient = readLine("Recipient: ");
@@ -71,6 +79,7 @@ void run() {
                      "2. List parcels\n"
                      "3. Find a parcel by ID\n"
                      "4. Weigh and assess a parcel\n"
+                     "5. Pay for shipping\n"
                      "0. Exit\n";
         try {
             switch (readNumber("Your choice: ")) {
@@ -79,6 +88,7 @@ void run() {
                 case 2: listParcels(registry); break;
                 case 3: showParcel(selectParcel(registry)); break;
                 case 4: assessParcel(selectParcel(registry)); break;
+                case 5: payForShipping(selectParcel(registry)); break;
                 default: std::cout << "Unknown menu option.\n";
             }
         } catch (const std::logic_error& error) {

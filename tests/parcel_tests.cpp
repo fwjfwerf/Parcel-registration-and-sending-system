@@ -80,12 +80,35 @@ void testShippingFee() {
     check(quote(maxInt, maxInt) > maxInt, "Fee arithmetic overflowed");
 }
 
+void testPayment() {
+    check(parseUah("83") == 8300 && parseUah("83.5") == 8350, "Incorrect scale");
+    check(parseUah(" 83.05 ") == 8305, "Lost a leading fractional zero");
+    check(parseUah("92233720368547758.07") == std::numeric_limits<std::int64_t>::max(),
+          "Maximum amount was not parsed correctly");
+    for (const auto* input : {"", "-1", "-0", ".05", "83.", "83.005", "8.3.",
+                              "83,05", "1e2", "83 UAH", "92233720368547758.08"}) {
+        expectRejection([&] { parseUah(input); });
+    }
+    Parcel box(1, "Alex", "Maya", "8 First Street");
+    expectRejection([&] { box.pay(8305); });
+    box.assess(1250, 905);
+    for (int amount : {-1, 0, 8304, 8306}) {
+        expectRejection([&] { box.pay(amount); });
+        check(box.stage() == Stage::Assessed, "Incorrect payment changed the status");
+    }
+    box.pay(parseUah("83.05"));
+    check(box.stage() == Stage::Paid, "Correct payment was not recorded");
+    expectRejection([&] { box.pay(8305); });
+    expectRejection([&] { box.assess(1, 1); });
+}
+
 int main() {
     try {
         testIntake();
         testRegistry();
         testAssessment();
         testShippingFee();
+        testPayment();
         std::cout << "All parcel tests passed.\n";
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
