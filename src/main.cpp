@@ -1,10 +1,14 @@
 #include "registry.hpp"
+#include "storage.hpp"
 
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 namespace {
+const std::filesystem::path registryFile = "parcels.txt";
+
 std::string readLine(const char* prompt) {
     std::cout << prompt << std::flush;
     std::string line;
@@ -52,23 +56,43 @@ void assessParcel(Parcel& parcel) {
     const int grams = readNumber("Weight in grams: ");
     const int value = readNumber("Declared value in whole UAH: ");
     parcel.assess(grams, value);
-    showParcel(parcel);
 }
 
 void payForShipping(Parcel& parcel) {
     parcel.requireStage(Stage::Assessed);
     std::cout << "Amount due: " << formatUah(parcel.shippingFee()) << '\n';
     parcel.pay(parseUah(readLine("Payment in UAH: ")));
-    std::cout << "Payment accepted.\n";
-    showParcel(parcel);
 }
 
-void registerParcel(ParcelRegistry& registry) {
+Parcel& registerParcel(ParcelRegistry& registry) {
     const auto sender = readLine("Sender: ");
     const auto recipient = readLine("Recipient: ");
     const auto address = readLine("Delivery address: ");
-    const auto& parcel = registry.receive(sender, recipient, address);
-    std::cout << "Parcel registered. ID: " << parcel.id() << '\n';
+    return registry.receive(sender, recipient, address);
+}
+
+void updateRegistry(ParcelRegistry& registry, int choice) {
+    // Publish a change only after the new file has replaced the previous one.
+    auto next = registry;
+    auto& parcel = choice == 1 ? registerParcel(next) : selectParcel(next);
+    switch (choice) {
+        case 1: break;
+        case 4: assessParcel(parcel); break;
+        case 5: payForShipping(parcel); break;
+        case 6: parcel.assignTrackingNumber(); break;
+        case 8: parcel.handOver(); break;
+        case 9: parcel.sendForDelivery(); break;
+        case 10: parcel.confirmDelivery(); break;
+        default: throw std::invalid_argument("Unknown menu option.");
+    }
+    saveRegistry(next, registryFile);
+    if (choice == 1) {
+        std::cout << "Parcel registered. ID: " << parcel.id() << '\n';
+    } else {
+        if (choice == 5) std::cout << "Payment accepted.\n";
+        showParcel(parcel);
+    }
+    registry = std::move(next);
 }
 
 void listParcels(const ParcelRegistry& registry) {
@@ -80,6 +104,9 @@ void listParcels(const ParcelRegistry& registry) {
 }
 
 void run() {
+    if (std::filesystem::exists(registryFile)) {
+        throw std::runtime_error("An existing registry was found. It will not be overwritten.");
+    }
     ParcelRegistry registry;
     while (true) {
         std::cout << "\nPARCEL SERVICE\n"
@@ -95,46 +122,27 @@ void run() {
                      "10. Confirm delivery to the recipient\n"
                      "0. Exit\n";
         try {
-            switch (readNumber("Your choice: ")) {
+            const int choice = readNumber("Your choice: ");
+            switch (choice) {
                 case 0: return;
-                case 1: registerParcel(registry); break;
                 case 2: listParcels(registry); break;
                 case 3: showParcel(selectParcel(registry)); break;
-                case 4: assessParcel(selectParcel(registry)); break;
-                case 5: payForShipping(selectParcel(registry)); break;
-                case 6: {
-                    auto& parcel = selectParcel(registry);
-                    parcel.assignTrackingNumber();
-                    showParcel(parcel);
-                    break;
-                }
                 case 7: {
                     const auto number = readLine("Tracking number: ");
                     showParcel(registry.findByTrackingNumber(number));
                     break;
                 }
-                case 8: {
-                    auto& parcel = selectParcel(registry);
-                    parcel.handOver();
-                    showParcel(parcel);
+                case 1: case 4: case 5: case 6: case 8: case 9: case 10:
+                    updateRegistry(registry, choice);
                     break;
-                }
-                case 9: {
-                    auto& parcel = selectParcel(registry);
-                    parcel.sendForDelivery();
-                    showParcel(parcel);
-                    break;
-                }
-                case 10: {
-                    auto& parcel = selectParcel(registry);
-                    parcel.confirmDelivery();
-                    showParcel(parcel);
-                    break;
-                }
                 default: std::cout << "Unknown menu option.\n";
             }
         } catch (const std::logic_error& error) {
             std::cout << error.what() << '\n';
+        } catch (const std::ios_base::failure&) {
+            throw;
+        } catch (const std::runtime_error& error) {
+            std::cout << error.what() << " Changes were not applied.\n";
         }
     }
 }
@@ -145,5 +153,8 @@ int main() {
         run();
     } catch (const std::ios_base::failure&) {
         std::cout << "\nInput closed.\n";
+    } catch (const std::exception& error) {
+        std::cerr << error.what() << '\n';
+        return 1;
     }
 }
