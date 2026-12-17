@@ -104,10 +104,10 @@ void listParcels(const ParcelRegistry& registry) {
 }
 
 void run() {
-    if (std::filesystem::exists(registryFile)) {
-        throw std::runtime_error("An existing registry was found. It will not be overwritten.");
+    auto registry = loadRegistry(registryFile);
+    if (!registry.parcels().empty()) {
+        std::cout << "Parcels loaded: " << registry.parcels().size() << '\n';
     }
-    ParcelRegistry registry;
     while (true) {
         std::cout << "\nPARCEL SERVICE\n"
                      "1. Register a parcel\n"
@@ -154,7 +154,7 @@ int main() {
     } catch (const std::ios_base::failure&) {
         std::cout << "\nInput closed.\n";
     } catch (const std::exception& error) {
-        std::cerr << error.what() << '\n';
+        std::cerr << error.what() << " Check parcels.txt. No changes were saved.\n";
         return 1;
     }
 }
