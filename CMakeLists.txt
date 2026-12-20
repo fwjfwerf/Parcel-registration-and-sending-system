@@ -23,4 +23,8 @@ if(BUILD_TESTING)
     add_executable(storage_tests tests/storage_tests.cpp)
     target_link_libraries(storage_tests PRIVATE parcels)
     add_test(NAME storage_tests COMMAND storage_tests)
+
+    add_test(NAME menu_session
+        COMMAND "${CMAKE_COMMAND}" "-DPROGRAM=$<TARGET_FILE:parcel_service>"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/menu_session.cmake")
 endif()
